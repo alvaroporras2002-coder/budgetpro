@@ -340,6 +340,8 @@ input[type=checkbox] { accent-color: var(--accent); width: 1.15rem; height: 1.15
   filter: var(--photo-filter);
 }
 
+.welcome-entry { margin-bottom: .75rem; }
+.welcome-entry button { width: 100%; color: var(--accent-text); }
 .welcome-step { display: grid; gap: .9rem; min-width: 0; animation: welcome-in 195ms ease-out both; }
 @keyframes welcome-in {
   from { opacity: 0; transform: translateY(6px); }

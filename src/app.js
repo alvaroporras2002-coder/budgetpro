@@ -284,6 +284,13 @@ const ctx = {
     window.scrollTo(0, 0)
     return true
   },
+  resetBudget() {
+    const next = freshState()
+    next.settings.welcomeSeen = true
+    if (!persist(next, '', { replace: true })) return false
+    ctx.setDate(today())
+    return () => startWelcome(ctx, true)
+  },
   replace(next, text) {
     const saved = persist(next, text, { replace: true })
     if (saved) ctx.setDate(today())
@@ -353,7 +360,10 @@ document.addEventListener('click', event => {
 })
 
 render()
-if (!loadError && shouldWelcome(state)) startWelcome(ctx, true)
+if (!loadError && shouldWelcome(state)) {
+  ctx.commit(draft => { draft.settings.welcomeSeen = true })
+  startWelcome(ctx, true)
+}
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' })

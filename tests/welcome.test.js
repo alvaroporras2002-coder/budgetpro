@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { budget } from '../src/domain/budget.js'
 import { planningPeriod } from '../src/domain/calendar.js'
 import { freshState, validateState } from '../src/domain/storage.js'
-import { buildWelcome, shouldWelcome, welcomePreview } from '../src/domain/welcome.js'
+import { buildWelcome, needsWelcome, shouldWelcome, welcomePreview } from '../src/domain/welcome.js'
 
 const now = '2028-02-17'
 const schedule = { kind: 'semi', anchor: now, day: 15 }
@@ -56,13 +56,26 @@ test('continuing later preserves the current data and does not duplicate a known
   assert.equal(repeated.settings.currency, 'CRC')
 })
 
-test('an existing budget or a skipped welcome does not reopen automatically', () => {
+test('an empty budget with a legacy onboarding flag still opens the welcome', () => {
   const state = freshState()
   state.settings.onboarded = true
+  assert.equal(shouldWelcome(state), true)
+  state.settings.welcomeSeen = true
   assert.equal(shouldWelcome(state), false)
-  state.settings.onboarded = false
+  assert.equal(needsWelcome(state), true)
+  delete state.settings.welcomeSeen
   state.categories[0].amount = { minor: 500, currency: 'CRC' }
   assert.equal(shouldWelcome(state), false)
+  assert.equal(needsWelcome(state), false)
+})
+
+test('completing a previously skipped welcome saves the profile and keeps it seen', () => {
+  const state = freshState()
+  state.settings.welcomeSeen = true
+  const next = validateState(buildWelcome(state, answers, now))
+  assert.equal(next.settings.welcomeSeen, true)
+  assert.equal(shouldWelcome(next), false)
+  assert.equal(needsWelcome(next), false)
 })
 
 test('new fixed bills start with the selected period and leave prior periods untouched', () => {

@@ -1,10 +1,14 @@
+import { needsWelcome } from '../domain/welcome.js'
 import { amount, button, empty, esc, figure, icon, movementRow, nextPayText, row, section } from '../ui/components.js'
 
-export function todayScreen(model) {
+export function todayScreen(model, state) {
   const { currency, available, period } = model
   const upcoming = model.commitments.filter(item => item.pending > 0 || (model.missingConversion && item.amount.currency !== currency && item.pendingInOriginal))
   const moves = model.transactions.slice().reverse().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
-  return `<section class="balance-panel" aria-label="Saldo del período">
+  return `${needsWelcome(state) ? `<div class="welcome-entry">
+      ${button('Configurar mi presupuesto', 'welcome', { className: 'secondary', symbol: 'target' })}
+    </div>` : ''}
+    <section class="balance-panel" aria-label="Saldo del período">
     <div class="balance-content">
       <button type="button" class="balance-trigger" data-action="breakdown">
         <span class="balance-caption">Disponible hasta el próximo cobro ${icon('info')}</span>

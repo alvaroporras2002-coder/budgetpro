@@ -1,6 +1,6 @@
 const scope = self.registration.scope
 const cachePrefix = 'entre-pagos:' + scope + ':'
-const cacheName = cachePrefix + '3'
+const cacheName = cachePrefix + '4'
 const page = new URL('index.html', scope).href
 const shell = [
   'index.html',

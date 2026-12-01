@@ -84,6 +84,7 @@ export function validateState(value) {
   const schedule = settings?.schedule
   const preferences = isObject(settings) && isCurrency(settings.currency) && validSchedule(schedule) &&
     optional(settings.scheduleChanges, validChanges) && optional(settings.profile, validProfile) &&
+    optional(settings.welcomeSeen, value => typeof value === 'boolean') &&
     optional(settings.rate, rate) && (settings.rateDate === '' || validDate(settings.rateDate)) &&
     ['system', 'light', 'dark'].includes(settings.theme) && typeof settings.onboarded === 'boolean'
   const checks = { categories: category, debts: debt, goals: goal, incomes: income, extras: extra, transactions: transaction }

@@ -177,7 +177,7 @@ export function startWelcome(ctx, firstLaunch = false) {
           const { action, id } = control.dataset
           sync()
           if (action === 'welcome-previous') openStep(index - 1)
-          if (action === 'welcome-skip' && ctx.commit(draft => { draft.settings.onboarded = true })) ctx.close()
+          if (action === 'welcome-skip') ctx.close()
           if (action === 'welcome-add-bill') {
             const bill = { id: newId(), name: id || '', amount: '', frequency: 'monthly', due: null, anchor: now, paid: false }
             bills.push(bill)

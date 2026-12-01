@@ -21,8 +21,12 @@ export function hasFinancialData(state) {
     state.categories.some(category => category.amount?.minor)
 }
 
+export function needsWelcome(state) {
+  return !state.settings.profile && !hasFinancialData(state)
+}
+
 export function shouldWelcome(state) {
-  return !state.settings.onboarded && !state.settings.profile && !hasFinancialData(state)
+  return !state.settings.welcomeSeen && needsWelcome(state)
 }
 
 export const normalizedName = name => name.trim().toLocaleLowerCase('es').normalize('NFC')
@@ -43,6 +47,7 @@ export function buildWelcome(state, input, date) {
   }
   next.settings.profile = profile
   next.settings.onboarded = true
+  next.settings.welcomeSeen = true
   const period = planningPeriod(next.settings, date)
   const labels = new Set([...next.categories.filter(item => item.mode === 'fixed' && item.amount?.minor),
     ...next.debts].map(item => normalizedName(item.name)))
