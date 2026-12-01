@@ -1,5 +1,7 @@
 import { copyData, hasOwn } from './domain/data.js'
 import { budget } from './domain/budget.js'
+import { milestoneReached } from './domain/milestones.js'
+import { attachMotion } from './ui/motion.js'
 import { shouldWelcome } from './domain/welcome.js'
 import { planningPeriod, today } from './domain/calendar.js'
 import { freshState, STORAGE_KEY, validateState, writeStorage } from './domain/storage.js'
@@ -54,7 +56,7 @@ try {
 function applyTheme() {
   const theme = state.settings.theme === 'system' ? (media.matches ? 'dark' : 'light') : state.settings.theme
   document.documentElement.dataset.theme = theme
-  document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#22262a' : '#f8f5ee'
+  document.querySelector('meta[name=theme-color]').content = theme === 'dark' ? '#16231d' : '#f1f5ed'
 }
 
 function render() {
@@ -64,7 +66,7 @@ function render() {
   const current = period.start === planningPeriod(state.settings, today()).start
   const links = Object.entries(tabs).map(([key, tab]) => `<a href="${routeHash[key]}" data-action="nav" data-id="${key}"${key === route ?
     ' aria-current="page"' : ''}>${icon(tab.icon)}<span>${tab.title}</span></a>`).join('')
-  app.innerHTML = `<div class="app-shell">
+  app.innerHTML = `<div class="app-shell" data-tab="${route}">
     <header class="branding">
       <a class="wordmark" href="#hoy" data-action="nav" data-id="today"><img src="./assets/icon.svg" alt="" width="38" height="38"><span>Entre Pagos</span></a>
       ${button('', 'settings', { className: 'icon-button', title: 'Ajustes', symbol: 'settings' })}
@@ -90,21 +92,22 @@ function showNotice() {
   if (!target) return
   target.hidden = !pendingNotice
   if (!pendingNotice) return
-  const { text, error } = pendingNotice
-  target.innerHTML = `<span role="${error ? 'alert' : 'status'}">${icon(error ? 'info' : 'check')}${esc(text)}</span>
+  const { text, error, milestone } = pendingNotice
+  target.dataset.milestone = milestone || ''
+  target.innerHTML = `<span role="${error ? 'alert' : 'status'}">${icon(milestone ? 'trophy' : error ? 'info' : 'check')}${esc(text)}</span>
     ${undoState && !error ? button('Deshacer', 'undo', { className: 'undo-button' }) : ''}`
   target.classList.toggle('error-notice', error)
 }
 
-function notify(text, { error = false } = {}) {
-  pendingNotice = { text, error }
+function notify(text, { error = false, milestone } = {}) {
+  pendingNotice = { text, error, milestone }
   clearTimeout(noticeTimer)
   showNotice()
   noticeTimer = setTimeout(() => {
     pendingNotice = null
     undoState = null
     showNotice()
-  }, error ? 11000 : undoState ? 14000 : 4200)
+  }, error ? 11000 : undoState ? 14000 : milestone ? 6500 : 4200)
 }
 
 function persist(next, text, { undo = false, replace = false } = {}) {
@@ -120,11 +123,14 @@ function persist(next, text, { undo = false, replace = false } = {}) {
     notify('No se guardó el cambio. Revisa el almacenamiento del navegador.', { error: true })
     return false
   }
+  const milestone = text && !replace && text !== 'Cambio deshecho.' ? milestoneReached(state, next) : null
   undoState = undo ? state : null
   state = next
   loadError = false
   render()
-  if (text) notify(text)
+  if (milestone) notify(milestone.percent === 100 ? 'Meta alcanzada · ' + milestone.name :
+    'Logro del ' + milestone.percent + ' % · ' + milestone.name, { milestone: milestone.percent })
+  else if (text) notify(text)
   else {
     pendingNotice = null
     showNotice()
@@ -199,6 +205,9 @@ function renderModal(view) {
       }
     }
   })
+  dialog.dataset.sheetKind = form.querySelector('[data-welcome-step]') ? 'welcome' :
+    form.querySelector('[name=target]') ? 'goal' :
+    form.querySelector('[name=amount]') ? 'money' : 'general'
   options.init?.(form)
   sizeSheet()
   if (!dialog.open) dialog.showModal()
@@ -359,6 +368,7 @@ document.addEventListener('click', event => {
   }
 })
 
+attachMotion(document)
 render()
 if (!loadError && shouldWelcome(state)) {
   ctx.commit(draft => { draft.settings.welcomeSeen = true })

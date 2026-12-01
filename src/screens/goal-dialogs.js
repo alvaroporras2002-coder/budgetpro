@@ -1,4 +1,5 @@
 import { newId } from '../domain/data.js'
+import { milestones } from '../domain/milestones.js'
 import { goalProgress } from '../domain/budget.js'
 import { longDate } from '../domain/calendar.js'
 import { money, convert } from '../domain/money.js'
@@ -20,6 +21,9 @@ function goal(ctx, id) {
     ${progress.contribution === null ? '' : figure('Aporte mensual sugerido', progress.contribution, progress.currency)}
   </div>
   <progress class="goal-${esc(item.color)}" value="${progress.ratio}" max="1" aria-label="Avance de la meta"></progress>
+  <ol class="goal-milestones" aria-label="Logros de esta meta">${milestones.map(percent =>
+    `<li data-earned="${progress.ratio * 100 >= percent}">${percent} %<span class="visually-hidden">
+      ${progress.ratio * 100 >= percent ? ' alcanzado' : ' pendiente'}</span></li>`).join('')}</ol>
   ${item.deadline ? `<p class="hint">Fecha objetivo · ${esc(longDate(item.deadline))}</p>` : ''}
   ${progress.missingConversion ? '<p class="inline-alert">Agrega un tipo de cambio para incluir aportes en otra moneda.</p>' : ''}
   <div class="actions">${button('Aporte', 'goal-contribution', { id, className: 'primary', symbol: 'plus' })}
@@ -39,7 +43,7 @@ function goalEditor(ctx, id) {
       ${moneyField('Ahorro inicial', 'initial', item?.initial || '')}</div>
     ${dateField('Fecha objetivo (opcional)', 'deadline', item?.deadline || '')}
     <div class="field-grid"><label>Color<select name="color">${selectOptions(goalColors.map((value, index) =>
-      [value, ['Terracota', 'Oliva', 'Tinta', 'Ocre'][index]]), item?.color || 'clay')}</select></label>
+      [value, ['Esmeralda', 'Oliva', 'Petróleo', 'Dorado'][index]]), item?.color || 'clay')}</select></label>
     <label>Icono<select name="icon">${selectOptions([['target', 'Meta'], ['home', 'Hogar'], ['heart', 'Bienestar'],
       ['plane', 'Viaje'], ['bag', 'Compra']], item?.icon || 'target')}</select></label></div>
   </div>`, { submit: fields => {

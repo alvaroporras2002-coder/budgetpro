@@ -1,6 +1,6 @@
 const scope = self.registration.scope
 const cachePrefix = 'entre-pagos:' + scope + ':'
-const cacheName = cachePrefix + '4'
+const cacheName = cachePrefix + '5'
 const page = new URL('index.html', scope).href
 const shell = [
   'index.html',
@@ -22,6 +22,7 @@ const shell = [
   'src/domain/budget.js',
   'src/domain/calendar.js',
   'src/domain/data.js',
+  'src/domain/milestones.js',
   'src/domain/money.js',
   'src/domain/rates.js',
   'src/domain/simulate.js',
@@ -38,8 +39,10 @@ const shell = [
   'src/screens/today.js',
   'src/screens/welcome.js',
   'src/styles/app.css',
+  'src/styles/motion.css',
   'src/ui/components.js',
   'src/ui/forms.js',
+  'src/ui/motion.js',
 ].map(path => new URL(path, scope).href)
 const staticURLs = new Set(shell)
 
