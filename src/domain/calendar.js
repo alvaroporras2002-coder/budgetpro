@@ -78,3 +78,50 @@ const long = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', y
 export const shortDate = value => short.format(timestamp(value))
 export const longDate = value => long.format(timestamp(value))
 export const periodLabel = period => shortDate(period.start) + ' – ' + shortDate(period.end)
+
+export const expenseFrequencies = {
+  weekly: 'Semanal',
+  semi: 'Quincenal (15 y fin de mes)',
+  every14: 'Cada 14 días',
+  every15: 'Cada 15 días',
+  monthly: 'Mensual',
+}
+
+export function planningPeriod(settings, date) {
+  const changes = settings.scheduleChanges || []
+  const nextIndex = changes.findIndex(change => change.date > date)
+  const current = nextIndex < 0 ? changes[changes.length - 1] : changes[nextIndex - 1]
+  const following = changes[nextIndex]
+  const schedule = current?.schedule || settings.schedule
+  const computed = periodFor(schedule, date)
+  const start = current && current.date > computed.start ? current.date : computed.start
+  const next = following && following.date < computed.next ? following.date : computed.next
+  return { start, next, end: addDays(next, -1), schedule }
+}
+
+export function scheduleForReceipt(previous, kind, date) {
+  if (previous.kind === kind) return previous
+  return { kind, anchor: date, day: Number(date.slice(-2)) }
+}
+
+// Allocate each complete expense cycle exactly, including leftover cents, across the days it covers.
+export function expenseShare(amount, frequency, anchor, period) {
+  if (!amount) return 0
+  const schedule = { kind: frequency, anchor, day: 1 }
+  let cycle = periodFor(schedule, period.start)
+  let allocated = 0
+  while (cycle.start < period.next) {
+    const from = cycle.start > period.start ? cycle.start : period.start
+    const until = cycle.next < period.next ? cycle.next : period.next
+    const length = daysBetween(cycle.start, cycle.next)
+    allocated += Math.floor(amount * daysBetween(cycle.start, until) / length) -
+      Math.floor(amount * daysBetween(cycle.start, from) / length)
+    cycle = periodFor(schedule, cycle.next)
+  }
+  return allocated
+}
+
+export function withScheduleChange(settings, schedule, date) {
+  const changes = (settings.scheduleChanges || []).filter(change => change.date < date)
+  return { ...settings, scheduleChanges: [...changes, { date, schedule }] }
+}

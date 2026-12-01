@@ -11,8 +11,9 @@ export function todayScreen(model) {
         ${amount(available, currency, 'hero-amount' + (available < 0 ? ' deficit' : ''))}
       </button>
       <div class="balance-meta">${icon('calendar')} <span>${esc(nextPayText(period))}</span></div>
-      <div class="balance-actions">${button('Gasto', 'movement', { className: 'primary', symbol: 'plus' })}
-        ${button(model.income.length ? 'Ver ingreso' : 'Registrar ingreso', 'income', { className: 'subtle' })}</div>
+      <div class="balance-actions">${button(model.income.length ? 'Editar cobro' : 'Registrar cobro', 'income',
+        { className: 'primary', symbol: 'wallet' })}
+        ${button('Gasto', 'movement', { className: 'secondary', symbol: 'plus' })}</div>
     </div>
     <div class="balance-photo" aria-hidden="true"></div>
     </section>
@@ -21,6 +22,13 @@ export function todayScreen(model) {
       ${figure('Gastos registrados', model.expenses, currency)}
       ${figure('Compromisos pendientes', model.reserved, currency)}
     </div>
+    ${model.income.length ? section('Así se reparte tu cobro', `<div class="figures">
+      ${figure('Gastos fijos y cuotas', model.plannedFixed + model.plannedDebt, currency)}
+      ${figure('Ahorro sugerido', model.plannedSaving, currency)}
+      ${model.categories.filter(item => item.mode === 'auto' && !item.savings && item.planned).map(item =>
+        figure(item.name, item.planned, currency)).join('')}
+      ${model.shortfall ? figure('Falta para cubrir el plan', model.shortfall, currency, 'deficit') : ''}
+    </div>`, button('Ver plan', 'nav', { id: 'plan', className: 'subtle' })) : ''}
     <div class="today-columns">
       ${section('Próximos compromisos', upcoming.length ? `<div class="item-list">${upcoming.map(item => row({
         symbol: item.icon, title: item.name, subtitle: item.reason, action: 'commitment', id: item.id,

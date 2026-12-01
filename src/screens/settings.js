@@ -1,10 +1,10 @@
 import { budget } from '../domain/budget.js'
-import { longDate, periodFor, today } from '../domain/calendar.js'
+import { longDate, planningPeriod, today, withScheduleChange } from '../domain/calendar.js'
 import { convert, money } from '../domain/money.js'
 import { referenceRate } from '../domain/rates.js'
 import { downloadBackup, freshState, readBackup } from '../domain/storage.js'
 import { amount, button, currencyOptions, esc, figure, icon, moneyField, row, scheduleFields } from '../ui/components.js'
-import { amountValue, currencyValue, FieldError, scheduleValue, selectOptions, updateSchedule, upsert } from '../ui/forms.js'
+import { currencyValue, FieldError, scheduleValue, selectOptions, updateSchedule } from '../ui/forms.js'
 
 function settings(ctx) {
   const theme = ctx.state.settings.theme
@@ -45,11 +45,15 @@ function settings(ctx) {
 }
 
 function schedule(ctx) {
-  ctx.open('Frecuencia de cobro', `<div class="stack">${scheduleFields(ctx.state.settings)}
-    <p class="hint">Los movimientos conservan sus fechas. Los períodos se agrupan según el calendario seleccionado.</p></div>`, {
+  const date = today()
+  const currentSchedule = planningPeriod(ctx.state.settings, date).schedule
+  ctx.open('Frecuencia de cobro', `<div class="stack">${scheduleFields({ schedule: currentSchedule })}
+    <p class="hint">El nuevo calendario empieza hoy. Puedes consultar los cobros anteriores en el historial.</p></div>`, {
     init: updateSchedule, submit: fields => {
-      const schedule = scheduleValue(fields, ctx.state.settings.schedule)
-      return ctx.commit(draft => { draft.settings.schedule = schedule }, 'Calendario actualizado.')
+      const schedule = scheduleValue(fields, currentSchedule)
+      if (schedule.kind === currentSchedule.kind && schedule.anchor === currentSchedule.anchor &&
+          schedule.day === currentSchedule.day) return true
+      return ctx.commit(draft => { draft.settings = withScheduleChange(draft.settings, schedule, date) }, 'Calendario actualizado.')
     },
   })
 }
@@ -117,32 +121,8 @@ function currency(ctx) {
   })
 }
 
-export function onboarding(ctx) {
-  const { settings } = ctx.state
-  ctx.open('Configura tu primer cobro', `<div class="stack">
-    <label>Moneda<select name="currency">${currencyOptions(settings.currency)}</select></label>
-    ${scheduleFields(settings)}
-    ${moneyField('Primer ingreso recibido (opcional)', 'firstIncome')}
-  </div>`, { label: 'Guardar configuración', init: updateSchedule,
-    footer: button('Omitir', 'skip-setup', { className: 'subtle' }),
-    submit: fields => {
-      const currency = currencyValue(fields)
-      const schedule = scheduleValue(fields, settings.schedule)
-      const minor = amountValue(fields, 'firstIncome', { zero: true, optional: true })
-      const date = periodFor(schedule, today()).start
-      return ctx.commit(draft => {
-        Object.assign(draft.settings, { currency, schedule, onboarded: true })
-        if (minor !== null) upsert(draft.incomes, { id: date, date, amount: money(minor, currency), received: true })
-      }, 'Configuración guardada.')
-    },
-  })
-}
-
 export const settingsActions = {
-  settings, schedule, currency, onboarding,
-  'skip-setup': ctx => {
-    if (ctx.commit(draft => { draft.settings.onboarded = true })) ctx.close()
-  },
+  settings, schedule, currency,
   export: ctx => downloadBackup(ctx.state),
   'select-import': ctx => ctx.sheetForm.elements.importFile.click(),
   erase: ctx => ctx.confirm('Borrar todos los datos', 'Se eliminarán los movimientos, metas, deudas y planes de este dispositivo.',

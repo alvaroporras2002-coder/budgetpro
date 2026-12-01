@@ -1,6 +1,6 @@
 import { copyData, hasOwn } from './data.js'
 import { initialCategories, extraRules } from './budget.js'
-import { schedules, today, validDate } from './calendar.js'
+import { expenseFrequencies, schedules, today, validDate } from './calendar.js'
 import { currencies, MAX_CENTS } from './money.js'
 
 export const STORAGE_KEY = 'entre-pagos:v1'
@@ -22,6 +22,10 @@ const optional = (value, check) => value == null || check(value)
 const isId = value => typeof value === 'string' && !['__proto__', 'prototype', 'constructor'].includes(value) && /^[\w:-]{1,128}$/.test(value)
 const text = (value, max = 100) => typeof value === 'string' && value.trim().length > 0 && value.length <= max
 const isCurrency = value => currencies.includes(value)
+const validSchedule = schedule => isObject(schedule) && hasOwn(schedules, schedule.kind) &&
+  validDate(schedule.anchor) && integer(schedule.day, 1, 31)
+const validChanges = value => Array.isArray(value) && value.every((item, index) =>
+  isObject(item) && validDate(item.date) && validSchedule(item.schedule) && (!index || value[index - 1].date < item.date))
 const due = value => value === 'last' || integer(value, 1, 31)
 const isMoney = (value, floor = 0, limit = MAX_CENTS) => isObject(value) &&
   isCurrency(value.currency) && integer(value.minor, floor, limit)
@@ -33,6 +37,9 @@ const named = value => entry(value) && text(value.name)
 const modes = ['fixed', 'auto', 'paused']
 const category = value => named(value) && icons.includes(value.icon) && modes.includes(value.mode) &&
   optional(value.amount, isMoney) && optional(value.due, due) &&
+  optional(value.frequency, key => hasOwn(expenseFrequencies, key)) && optional(value.anchor, validDate) &&
+  optional(value.startsOn, validDate) && optional(value.createdFrom, isId) &&
+  (!value.frequency || value.frequency === 'monthly' || validDate(value.anchor)) &&
   (value.mode !== 'auto' || integer(value.weight, 1, 100)) &&
   (value.savings == null || typeof value.savings === 'boolean')
 const debt = value => named(value) && isCurrency(value.currency) && typeof value.paused === 'boolean' &&
@@ -44,7 +51,7 @@ const goal = value => named(value) && isMoney(value.target, 1) && isMoney(value.
   value.target.currency === value.initial.currency && optional(value.deadline, validDate) &&
   goalColors.includes(value.color) && icons.includes(value.icon)
 const income = value => entry(value) && validDate(value.date) && value.id === value.date &&
-  isMoney(value.amount) && typeof value.received === 'boolean'
+  isMoney(value.amount) && typeof value.received === 'boolean' && optional(value.frequency, key => hasOwn(schedules, key))
 const allocation = (value, total) => isObject(value) &&
   ['shortfall', 'saving', 'debt', 'flexible'].every(key => integer(value[key], 0, total)) &&
   value.shortfall + value.saving + value.debt + value.flexible === total
@@ -72,8 +79,8 @@ export function validateState(value) {
   if (!isObject(value) || value.version !== VERSION) throw new Error('La versión del respaldo no es compatible.')
   const settings = value.settings
   const schedule = settings?.schedule
-  const preferences = isObject(settings) && isCurrency(settings.currency) && isObject(schedule) &&
-    hasOwn(schedules, schedule.kind) && validDate(schedule.anchor) && integer(schedule.day, 1, 31) &&
+  const preferences = isObject(settings) && isCurrency(settings.currency) && validSchedule(schedule) &&
+    optional(settings.scheduleChanges, validChanges) &&
     optional(settings.rate, rate) && (settings.rateDate === '' || validDate(settings.rateDate)) &&
     ['system', 'light', 'dark'].includes(settings.theme) && typeof settings.onboarded === 'boolean'
   const checks = { categories: category, debts: debt, goals: goal, incomes: income, extras: extra, transactions: transaction }
