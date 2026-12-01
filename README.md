@@ -15,7 +15,7 @@ Después de la primera carga completa, puedes registrar gastos y consultar el pr
 
 ## Configura tu perfil la primera vez
 
-La bienvenida pregunta por tu cobro, los gastos fijos, los gastos variables ya realizados y lo que quieres priorizar entre cobros. El último paso muestra el presupuesto antes de guardar. Puedes elegir **Ahora no** y abrir el recorrido más tarde desde **Ajustes → Configurar mi perfil**. Si ya tienes movimientos, el perfil conserva tus cobros y muestra los fijos registrados. La información se guarda en el dispositivo.
+La bienvenida aparece automáticamente una sola vez, al abrir la app por primera vez. Pregunta por tu cobro, los gastos fijos, los gastos variables ya realizados y lo que quieres priorizar entre cobros. El último paso muestra el presupuesto antes de guardar. Puedes elegir **Ahora no** y abrir el recorrido más tarde desde **Hoy → Configurar mi presupuesto** mientras el presupuesto siga vacío, o desde **Ajustes → Configurar mi perfil**. Si ya tienes movimientos, el perfil conserva tus cobros y muestra los fijos registrados. La información se guarda en el dispositivo. Si confirmas **Ajustes → Borrar todos mis datos**, la bienvenida vuelve a empezar.
 
 ## Cómo organizar tu cobro
 

@@ -3,7 +3,7 @@ import { longDate, planningPeriod, today, withScheduleChange } from '../domain/c
 import { convert, money } from '../domain/money.js'
 import { priorities } from '../domain/welcome.js'
 import { referenceRate } from '../domain/rates.js'
-import { downloadBackup, freshState, readBackup } from '../domain/storage.js'
+import { downloadBackup, readBackup } from '../domain/storage.js'
 import { amount, button, currencyOptions, esc, figure, icon, moneyField, row, scheduleFields } from '../ui/components.js'
 import { currencyValue, FieldError, scheduleValue, selectOptions, updateSchedule } from '../ui/forms.js'
 
@@ -128,6 +128,6 @@ export const settingsActions = {
   settings, schedule, currency,
   export: ctx => downloadBackup(ctx.state),
   'select-import': ctx => ctx.sheetForm.elements.importFile.click(),
-  erase: ctx => ctx.confirm('Borrar todos los datos', 'Se eliminarán los movimientos, metas, deudas y planes de este dispositivo.',
-    () => ctx.replace({ ...freshState(), settings: { ...freshState().settings, onboarded: true } }, 'Datos borrados.'), 'Borrar todos los datos'),
+  erase: ctx => ctx.confirm('Borrar todos los datos', 'Se eliminarán tu perfil, movimientos, metas, deudas y planes de este dispositivo. Se volverá a abrir la configuración inicial.',
+    () => ctx.resetBudget(), 'Borrar todos los datos'),
 }
