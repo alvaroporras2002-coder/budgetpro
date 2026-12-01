@@ -32,6 +32,10 @@ La bienvenida aparece automáticamente una sola vez, al abrir la app por primera
 - **Actividad** reúne ingresos, gastos, pagos, aportes y planes con filtros y resumen por categoría.
 - **Ajustes** ofrece moneda de visualización, frecuencia de cobro, tema, respaldo JSON y borrado con confirmación.
 
+## Paleta y movimiento
+
+La app usa verdes esmeralda y bosque en sus dos temas, con dorado para los hitos de ahorro. Las metas destacan al llegar al 25, 50, 75 y 100 %. Las microanimaciones siguen la preferencia de movimiento reducido del sistema.
+
 ## Decisiones de cálculo
 
 - Cada período comienza en su fecha de cobro y termina el día anterior al siguiente. El calendario inicial es quincenal, con cobros el 15 y al cierre de mes. Al cambiar de frecuencia, el nuevo calendario parte del día del cambio. Las fechas y los períodos anteriores quedan en el historial.

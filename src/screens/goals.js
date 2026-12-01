@@ -1,3 +1,4 @@
+import { lastMilestone } from '../domain/milestones.js'
 import { goalProgress } from '../domain/budget.js'
 import { convert, formatted } from '../domain/money.js'
 import { amount, button, empty, esc, figure, icon, section } from '../ui/components.js'
@@ -26,6 +27,8 @@ export function goalsScreen(state) {
       <span class="goal-row-title"><span class="row-icon">${icon(goal.icon)}</span><strong>${esc(goal.name)}</strong>
         <span>${Math.round(ratio * 100)} %</span></span>
       <progress value="${ratio}" max="1" aria-label="Avance de ${esc(goal.name)}"></progress>
+      ${ratio >= .25 ? `<span class="goal-achievement" data-achievement="${lastMilestone(ratio)}">
+        ${icon('trophy')}${ratio >= 1 ? 'Meta alcanzada' : 'Logro del ' + lastMilestone(ratio) + ' %'}</span>` : ''}
       ${figure('Ahorrado de ' + formatted(goal.target.minor, currency), total, currency)}
       ${figure('Pendiente', remaining, currency)}
       ${contribution === null ? '' : figure('Aporte mensual sugerido', contribution, currency)}

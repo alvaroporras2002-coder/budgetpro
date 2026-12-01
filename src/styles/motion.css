@@ -1,0 +1,161 @@
+/* Brief navigation and feedback. Content remains visible with reduced motion. */
+:root {
+  --ease-out: cubic-bezier(.2, .72, .3, 1);
+  --motion-fast: 170ms;
+  --motion-normal: 220ms;
+  --motion-emphasis: 360ms;
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.goal-achievement {
+  display: inline-flex; justify-self: start; align-items: center; gap: .35rem; margin-block: .35rem;
+  color: var(--gold); background: var(--gold-soft); border-radius: .6rem; padding: .25rem .5rem; font-size: .81rem; font-weight: 700;
+}
+.goal-achievement .icon { width: 1rem; height: 1rem; }
+.goal-milestones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; list-style: none; margin: 0; padding: 0; }
+.goal-milestones li { padding: .26rem .22rem; color: var(--muted); background: var(--soft); font-size: .78rem; border-radius: .32rem; text-align: center; }
+.goal-milestones li[data-earned="true"], .notice[data-milestone]:not([data-milestone=""]) { color: var(--gold); background: var(--gold-soft); }
+.notice[data-milestone]:not([data-milestone=""]) .icon { color: var(--gold); }
+
+/* Navigation and page entrances */
+[data-tab=today] .page-body { animation: today-enter var(--motion-normal) var(--ease-out) both; }
+[data-tab=plan] .page-body { animation: plan-enter var(--motion-normal) var(--ease-out) both; }
+[data-tab=goals] .page-body { animation: goals-enter var(--motion-normal) var(--ease-out) both; }
+[data-tab=activity] .page-body { animation: activity-enter var(--motion-normal) var(--ease-out) both; }
+.tabs a[data-id=today][aria-current] .icon { animation: home-icon var(--motion-normal) var(--ease-out); }
+.tabs a[data-id=plan][aria-current] .icon { animation: plan-icon var(--motion-normal) var(--ease-out); }
+.tabs a[data-id=goals][aria-current] .icon { animation: target-icon var(--motion-normal) var(--ease-out); }
+.tabs a[data-id=activity][aria-current] .icon { animation: activity-icon var(--motion-normal) var(--ease-out); }
+@keyframes today-enter { from { opacity: .4; transform: translateY(6px); } }
+@keyframes plan-enter { from { opacity: .42; transform: translateX(7px); } }
+@keyframes goals-enter { from { opacity: .48; transform: scale(.985); } }
+@keyframes activity-enter { from { opacity: .38; transform: translateX(-6px); } }
+@keyframes home-icon { 45% { transform: translateY(-3px) scale(1.07); } }
+@keyframes plan-icon { 45% { transform: scaleX(.82); } }
+@keyframes target-icon { 45% { transform: scale(1.19); } }
+@keyframes activity-icon { 45% { transform: translateY(2px) skewX(-7deg); } }
+
+/* Surfaces, calculation feedback and the first-run flow */
+.hero-amount { animation: amount-rise var(--motion-normal) var(--ease-out) both; }
+.today-totals .figure { animation: quick-total var(--motion-normal) var(--ease-out) both; }
+.today-totals .figure:nth-child(2) { animation-delay: 30ms; }
+.today-totals .figure:nth-child(3) { animation-delay: 60ms; }
+.balance-photo { animation: photo-reveal 280ms var(--ease-out) both; }
+.date-group { animation: date-in var(--motion-fast) var(--ease-out) both; }
+.category-row:nth-child(-n+3) { animation: category-in var(--motion-fast) var(--ease-out) both; }
+.goal-row:nth-child(-n+3) { animation: goal-in 260ms var(--ease-out) both; }
+.goal-overview progress, .goal-row progress { animation: progress-in 440ms var(--ease-out) both; transform-origin: left; }
+.goal-photo { animation: goal-photo-in 270ms var(--ease-out) both; }
+.fold[open] > .fold-body { animation: fold-open var(--motion-normal) var(--ease-out) both; }
+#sheet[data-sheet-kind=goal] .sheet-content { animation: goal-sheet var(--motion-normal) var(--ease-out) both; }
+#sheet[data-sheet-kind=money] .sheet-content { animation: money-sheet var(--motion-normal) var(--ease-out) both; }
+#sheet[data-sheet-kind=general] .sheet-header { animation: dialog-title var(--motion-fast) var(--ease-out) both; }
+.pay-preview:not(:empty) { animation: pay-preview-in var(--motion-normal) var(--ease-out) both; }
+.form-error:not([hidden]) { animation: form-error-in var(--motion-normal) var(--ease-out) both; }
+.inline-alert { animation: alert-line var(--motion-normal) var(--ease-out) both; }
+.simulation .result-block, [data-guide-results] .result-block { animation: result-in var(--motion-fast) var(--ease-out) both; }
+.welcome-progress progress { transform-origin: left; animation: welcome-meter 240ms var(--ease-out) both; }
+.welcome-choice:has(:checked) input { animation: choice-tick var(--motion-normal) var(--ease-out); }
+.welcome-bill { animation: bill-in var(--motion-normal) var(--ease-out) both; }
+.welcome-summary { animation: summary-in 270ms var(--ease-out) both; }
+.notice:not([hidden]) { animation: notice-in var(--motion-normal) var(--ease-out) both; }
+.notice.error-notice .icon { animation: error-mark var(--motion-normal) var(--ease-out); }
+.notice:not(.error-notice) .icon { animation: check-draw 270ms var(--ease-out) both; stroke-dasharray: 26; }
+
+@keyframes amount-rise { from { transform: translateY(5px); opacity: .45; } }
+@keyframes quick-total { from { transform: translateY(3px); opacity: .55; } }
+@keyframes photo-reveal { from { opacity: .35; } }
+@keyframes date-in { from { transform: translateX(-3px); opacity: .55; } }
+@keyframes category-in { from { transform: translateX(4px); opacity: .65; } }
+@keyframes goal-in { from { transform: translateY(8px) scale(.99); opacity: .55; } }
+@keyframes progress-in { from { transform: scaleX(.35); opacity: .7; } }
+@keyframes goal-photo-in { from { opacity: .35; transform: scale(1.03); } }
+@keyframes fold-open { from { transform: translateY(-4px); opacity: .25; } }
+@keyframes goal-sheet { from { transform: scale(.98); opacity: .65; } }
+@keyframes money-sheet { from { transform: translateY(5px); opacity: .52; } }
+@keyframes dialog-title { from { transform: translateX(3px); opacity: .68; } }
+@keyframes pay-preview-in { from { transform: translateY(4px); opacity: .62; } }
+@keyframes form-error-in { 0% { transform: translateX(-3px); opacity: .6; } 55% { transform: translateX(2px); } }
+@keyframes alert-line { from { opacity: .52; box-shadow: inset 3px 0 var(--warning); } }
+@keyframes result-in { from { opacity: .51; transform: translateX(5px); } }
+@keyframes welcome-meter { from { opacity: .48; transform: scaleX(.88); } }
+@keyframes choice-tick { 50% { transform: scale(1.16); } }
+@keyframes bill-in { from { opacity: .55; transform: translateY(7px); } }
+@keyframes summary-in { from { opacity: .4; transform: scale(.97); } }
+@keyframes notice-in { from { opacity: .25; transform: translateY(5px); } }
+@keyframes error-mark { 40% { transform: rotate(-9deg); } 70% { transform: rotate(5deg); } }
+@keyframes check-draw { from { stroke-dashoffset: 26; } }
+
+/* A separate celebration for each verified savings milestone. */
+.notice[data-milestone="25"] .icon, .goal-achievement[data-achievement="25"] .icon { animation: milestone-quarter var(--motion-emphasis) var(--ease-out); }
+.notice[data-milestone="50"] .icon, .goal-achievement[data-achievement="50"] .icon { animation: milestone-half var(--motion-emphasis) var(--ease-out); }
+.notice[data-milestone="75"] .icon, .goal-achievement[data-achievement="75"] .icon { animation: milestone-threequarters var(--motion-emphasis) var(--ease-out); }
+.notice[data-milestone="100"] .icon, .goal-achievement[data-achievement="100"] .icon { animation: milestone-complete 520ms var(--ease-out); }
+@keyframes milestone-quarter { 42% { transform: rotate(-10deg) scale(1.19); } }
+@keyframes milestone-half { 38% { transform: translateY(-4px); } 68% { transform: translateY(1px); } }
+@keyframes milestone-threequarters { 45% { transform: rotate(11deg) translateX(2px) scale(1.23); } }
+@keyframes milestone-complete { 35% { transform: translateY(-5px) scale(1.29); } 66% { transform: scale(.92); } }
+
+/* Tap feedback, selected by the action and removed after the animation ends. */
+[data-tap] { animation-duration: var(--motion-fast); animation-timing-function: var(--ease-out); }
+[data-tap=pay-fold] { animation-name: pay-fold; }
+[data-tap=expense-ink] { animation-name: expense-ink; }
+[data-tap=settings-rock] { animation-name: settings-rock; }
+[data-tap=calendar-flip] { animation-name: calendar-flip; }
+[data-tap=balance-focus] { animation-name: balance-focus; }
+[data-tap=calendar-left] { animation-name: calendar-left; }
+[data-tap=calendar-right] { animation-name: calendar-right; }
+[data-tap=calendar-home] { animation-name: calendar-home; }
+[data-tap=bill-shift] { animation-name: bill-shift; }
+[data-tap=payment-seal] { animation-name: payment-seal; }
+[data-tap=category-tag] { animation-name: category-tag; }
+[data-tap=fixed-anchor] { animation-name: fixed-anchor; }
+[data-tap=category-add] { animation-name: category-add; }
+[data-tap=plan-stamp] { animation-name: plan-stamp; }
+[data-tap=plan-copy] { animation-name: plan-copy; }
+[data-tap=debt-slide] { animation-name: debt-slide; }
+[data-tap=extra-drop] { animation-name: extra-drop; }
+[data-tap=investment-rise] { animation-name: investment-rise; }
+[data-tap=goal-launch] { animation-name: goal-launch; }
+[data-tap=goal-deposit] { animation-name: goal-deposit; }
+[data-tap=goal-connect] { animation-name: goal-connect; }
+[data-tap=welcome-plus] { animation-name: welcome-plus; }
+[data-tap=welcome-remove] { animation-name: welcome-remove; }
+[data-tap=welcome-back] { animation-name: welcome-back; }
+[data-tap=undo-return] { animation-name: undo-return; }
+[data-tap=filter-press] { animation-name: filter-press; }
+[data-tap=submit-press] { animation-name: submit-press; }
+[data-tap=button-press] { animation-name: button-press; }
+button:active { filter: brightness(.94); }
+
+@keyframes pay-fold { 45% { transform: perspective(18rem) rotateX(9deg); } }
+@keyframes expense-ink { 44% { box-shadow: inset 0 0 0 2px var(--accent); opacity: .8; } }
+@keyframes settings-rock { 45% { transform: rotate(-5deg); } }
+@keyframes calendar-flip { 48% { transform: scaleY(.91); } }
+@keyframes balance-focus { 45% { transform: scale(1.017); } }
+@keyframes calendar-left { 43% { transform: translateX(-4px); } }
+@keyframes calendar-right { 43% { transform: translateX(4px); } }
+@keyframes calendar-home { 50% { transform: translateX(-2px) scale(.98); } }
+@keyframes bill-shift { 46% { transform: translateX(2px) scaleX(.99); } }
+@keyframes payment-seal { 40% { box-shadow: 0 0 0 .13rem var(--gold); transform: scale(.975); } }
+@keyframes category-tag { 50% { transform: skewX(-4deg); } }
+@keyframes fixed-anchor { 45% { transform: translateY(3px) scaleY(.95); } }
+@keyframes category-add { 45% { transform: scale(1.035); } }
+@keyframes plan-stamp { 40% { transform: translateY(2px) scale(.94); } }
+@keyframes plan-copy { 45% { box-shadow: 3px 3px 0 var(--line); transform: translate(-2px, -1px); } }
+@keyframes debt-slide { 45% { transform: translateX(-3px) skewX(2deg); } }
+@keyframes extra-drop { 40% { transform: translateY(3px); } 72% { transform: translateY(-1px); } }
+@keyframes investment-rise { 45% { transform: translateY(-3px) skewY(-.5deg); } }
+@keyframes goal-launch { 40% { transform: translateY(-3px) scale(1.055); } }
+@keyframes goal-deposit { 50% { transform: scaleX(1.03) scaleY(.91); } }
+@keyframes goal-connect { 50% { box-shadow: inset 0 -3px 0 var(--accent); } }
+@keyframes welcome-plus { 40% { transform: scale(1.065) rotate(1deg); } }
+@keyframes welcome-remove { 45% { transform: scale(.91) rotate(9deg); } }
+@keyframes welcome-back { 45% { transform: translateX(-3px); opacity: .77; } }
+@keyframes undo-return { 50% { transform: translateX(-3px) rotate(-2deg); } }
+@keyframes filter-press { 50% { transform: scaleX(.93); } }
+@keyframes submit-press { 43% { filter: brightness(.87); transform: scale(.976); } }
+@keyframes button-press { 48% { transform: scale(.963); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
