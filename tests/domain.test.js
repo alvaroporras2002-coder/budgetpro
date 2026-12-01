@@ -174,3 +174,55 @@ test('a due-day edit keeps the monthly payment linked and preserves its original
   assert.equal(edited.pending, 0)
   assert.equal(model(state).missingConversion, true)
 })
+
+test('a new pay frequency keeps previous periods and clips the transition at the change date', async () => {
+  const { planningPeriod, scheduleForReceipt, withScheduleChange } = await import('../src/domain/calendar.js')
+  const state = stateForMonth()
+  const date = '2028-02-17'
+  const newSchedule = scheduleForReceipt(state.settings.schedule, 'weekly', date)
+  state.settings = withScheduleChange(state.settings, newSchedule, date)
+  assert.equal(planningPeriod(state.settings, '2028-02-16').start, '2028-02-15')
+  assert.equal(planningPeriod(state.settings, '2028-02-16').next, date)
+  assert.equal(planningPeriod(state.settings, date).start, date)
+  assert.equal(planningPeriod(state.settings, date).next, '2028-02-24')
+  assert.equal(budget(state, planningPeriod(state.settings, '2028-02-16'), { asOf: now }).received, 10000)
+  assert.doesNotThrow(() => validateState(state))
+})
+
+test('recurring nonmonthly expenses prorate without losing cents', async () => {
+  const { expenseShare } = await import('../src/domain/calendar.js')
+  const first = { start: '2028-02-15', next: '2028-02-22' }
+  const second = { start: '2028-02-22', next: '2028-02-29' }
+  assert.equal(expenseShare(10001, 'every14', first.start, first), 5000)
+  assert.equal(expenseShare(10001, 'every14', first.start, second), 5001)
+  assert.equal(expenseShare(1201, 'weekly', first.start, { start: first.start, next: second.next }), 2402)
+  assert.equal(expenseShare(8003, 'semi', first.start, { start: '2028-02-01', next: '2028-02-29' }), 15473)
+})
+
+test('the default split covers fixed obligations first and assigns the rest by editable priorities', () => {
+  const state = freshState()
+  state.settings.schedule = { kind: 'semi', anchor: now, day: 15 }
+  state.incomes.push({ id: '2028-02-15', date: '2028-02-15', amount: crc(24000000), received: true })
+  state.categories[0].amount = crc(8500000)
+  state.categories[0].due = 20
+  let result = model(state)
+  assert.equal(result.plannedFixed, 8500000)
+  assert.equal(result.plannedSaving, 3875000)
+  assert.equal(result.categories.reduce((sum, item) => sum + item.planned, 0), 24000000)
+  state.incomes[0].amount = crc(100)
+  result = model(state)
+  assert.equal(result.plannedSaving, 0)
+  assert.equal(result.shortfall, 8499900)
+})
+
+test('a new recurring expense does not reserve again in the period where its first payment was recorded', async () => {
+  const { planningPeriod } = await import('../src/domain/calendar.js')
+  const state = stateForMonth()
+  const entry = { id: 'wifi', name: 'Internet', icon: 'bolt', mode: 'fixed', amount: crc(1000),
+    frequency: 'monthly', anchor: now, startsOn: '2028-02-29', createdFrom: 'transaction-1' }
+  state.categories.push(entry)
+  state.plans['2028-02-29'] = { date: now, categories: [] }
+  assert.equal(model(state).commitments.some(item => item.categoryId === entry.id), false)
+  const plan = budget(state, planningPeriod(state.settings, '2028-02-29'), { asOf: now })
+  assert.equal(plan.commitments.find(item => item.categoryId === entry.id).pending, 500)
+})

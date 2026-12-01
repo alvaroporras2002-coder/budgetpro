@@ -1,15 +1,16 @@
 import { copyData, hasOwn } from './domain/data.js'
 import { budget } from './domain/budget.js'
-import { periodFor, today } from './domain/calendar.js'
+import { planningPeriod, today } from './domain/calendar.js'
 import { freshState, STORAGE_KEY, validateState, writeStorage } from './domain/storage.js'
 import { todayScreen } from './screens/today.js'
 import { planScreen } from './screens/plan.js'
 import { goalsScreen } from './screens/goals.js'
 import { activityScreen } from './screens/activity.js'
 import { budgetActions } from './screens/budget-dialogs.js'
-import { initInvestment, planActions } from './screens/plan-dialogs.js'
+import { planActions } from './screens/plan-dialogs.js'
 import { goalActions } from './screens/goal-dialogs.js'
-import { onboarding, settingsActions } from './screens/settings.js'
+import { investmentGuide } from './screens/investment.js'
+import { settingsActions } from './screens/settings.js'
 import { button, esc, icon, periods, rateAlert } from './ui/components.js'
 
 const tabs = {
@@ -20,7 +21,7 @@ const tabs = {
 }
 const routeHash = { today: '#hoy', plan: '#plan', goals: '#metas', activity: '#actividad' }
 const screens = { today: todayScreen, plan: planScreen, goals: (_, state) => goalsScreen(state), activity: activityScreen }
-const actions = { ...budgetActions, ...planActions, ...goalActions, ...settingsActions }
+const actions = { ...budgetActions, ...planActions, ...goalActions, ...settingsActions, investment: investmentGuide }
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#sheet')
 const notice = document.querySelector('#notice')
@@ -58,7 +59,7 @@ function render() {
   applyTheme()
   const period = ctx.period
   model = budget(state, period)
-  const current = period.start === periodFor(state.settings.schedule, today()).start
+  const current = period.start === planningPeriod(state.settings, today()).start
   const links = Object.entries(tabs).map(([key, tab]) => `<a href="${routeHash[key]}" data-action="nav" data-id="${key}"${key === route ?
     ' aria-current="page"' : ''}>${icon(tab.icon)}<span>${tab.title}</span></a>`).join('')
   app.innerHTML = `<div class="app-shell">
@@ -73,14 +74,11 @@ function render() {
       </header>
       <main id="contenido" tabindex="-1" aria-labelledby="page-title" class="page-body">
         ${loadError ? `<div class="inline-alert" role="alert">${icon('info')}<p>No se pudieron leer los datos guardados. Usa Ajustes para importar un respaldo o borrar los datos.</p></div>` : ''}
-        ${!state.settings.onboarded && route === 'today' ? `<div class="setup-link">
-          ${button('Configurar primer cobro', 'onboarding', { className: 'subtle', symbol: 'calendar' })}</div>` : ''}
         ${route === 'goals' ? '' : rateAlert(model)}
         ${screens[route](model, state, filter)}
       </main>
     </div>
   </div>`
-  initInvestment(app.querySelector('#investment'), state.settings.currency)
 }
 
 function showNotice() {
@@ -255,7 +253,7 @@ function jumpRoute(key, push = true) {
 
 const ctx = {
   get state() { return state },
-  get period() { return periodFor(state.settings.schedule, selectedDate) },
+  get period() { return planningPeriod(state.settings, selectedDate) },
   get model() { return model },
   get sheetForm() { return dialog.querySelector('form') },
   open, close, notify,
@@ -342,7 +340,6 @@ document.addEventListener('click', event => {
 })
 
 render()
-if (!state.settings.onboarded && !loadError) onboarding(ctx)
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' })

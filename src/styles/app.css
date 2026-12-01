@@ -125,8 +125,6 @@ p, strong, .row-copy, .category-name { overflow-wrap: anywhere; }
 .period-current .icon { width: .97rem; height: .97rem; }
 .period-current:hover { background: var(--soft); }
 .period-return { font-size: .875rem; }
-.setup-link { margin-bottom: .55rem; }
-.setup-link button { min-height: 2.5rem; padding-inline: 0; }
 
 .primary, .secondary, .subtle, .destructive, .icon-button, .undo-button, .tool-button, .chip, .copy-amount {
   display: inline-flex; justify-content: center; align-items: center; gap: .48rem; min-height: 2.75rem; padding: .45rem .86rem;
@@ -311,4 +309,33 @@ input[type=checkbox] { accent-color: var(--accent); width: 1.15rem; height: 1.15
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+.pay-preview:empty { display: none; }
+.pay-preview h3 { margin-bottom: .6rem; }
+.pay-preview .hint { margin-top: .55rem; }
+.investment-cover {
+  min-height: 8rem;
+  border-radius: .7rem;
+  background: var(--banner) url('../../assets/inversion.webp') center 51% / cover no-repeat;
+  filter: var(--photo-filter);
+}
+.investment-checklist {
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  background: var(--soft);
+  padding: .9rem;
+}
+.investment-checklist ul { padding-inline-start: 1.2rem; margin: .65rem 0; }
+.investment-checklist li + li { margin-top: .4rem; }
+.investment-lessons p, .investment-checklist li { font-size: .9rem; }
+.investment-lessons h4 { margin: .85rem 0 .3rem; font-size: .97rem; }
+.investment-lessons .lesson-source { margin-top: .72rem; }
+.lesson-source a { color: var(--accent-text); text-underline-offset: .2em; }
+.investment-note {
+  min-height: 5rem;
+  border-radius: .55rem;
+  margin-top: .75rem;
+  background: var(--banner) url('../../assets/inversion-practica.webp') center / cover no-repeat;
+  filter: var(--photo-filter);
 }

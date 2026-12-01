@@ -1,5 +1,5 @@
 import { hasOwn } from '../domain/data.js'
-import { periodFor, periodLabel, schedules, today, validDate } from '../domain/calendar.js'
+import { planningPeriod, periodLabel, schedules, today, validDate } from '../domain/calendar.js'
 import { currencies, money, parseMinor } from '../domain/money.js'
 import { button, esc } from './components.js'
 
@@ -65,7 +65,7 @@ export function dateFeedback(form, context, name = 'date') {
     const date = form.elements[name]?.value
     const output = form.querySelector('[data-date-feedback]')
     if (!output || !validDate(date)) return
-    const target = periodFor(context.state.settings.schedule, date)
+    const target = planningPeriod(context.state.settings, date)
     output.textContent = target.start === context.period.start ? '' : 'Se guardará en el período del ' + periodLabel(target) + '.'
   }
   change()

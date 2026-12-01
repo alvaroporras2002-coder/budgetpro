@@ -1,8 +1,8 @@
 import { copyData, newId } from '../domain/data.js'
 import { budget, debtBalance, extraAllocation, extraRules } from '../domain/budget.js'
-import { longDate, periodFor, periodLabel, today, validDate } from '../domain/calendar.js'
+import { expenseFrequencies, longDate, planningPeriod, periodLabel, today, validDate } from '../domain/calendar.js'
 import { money, parseMinor } from '../domain/money.js'
-import { debtProjection, investment } from '../domain/simulate.js'
+import { debtProjection } from '../domain/simulate.js'
 import { amount, button, currencyOptions, dateField, empty, esc, field, figure, icon, moneyField, original, row } from '../ui/components.js'
 import { amountValue, currencyValue, dateFeedback, dateValue, defaultDate, deleteButton, dueField, dueValue, FieldError, inputMoney, remove, requiredText, selectOptions, upsert } from '../ui/forms.js'
 import { budgetActions } from './budget-dialogs.js'
@@ -35,19 +35,22 @@ function category(ctx, id) {
   </div>`)
 }
 
-function categoryEditor(ctx, id) {
+function categoryEditor(ctx, id, initialMode = 'auto') {
   const existing = ctx.model.categories.find(item => item.id === id)
   const categoryId = id || newId()
   const start = ctx.period.start
   const state = ctx.state
   const { currency } = state.settings
-  ctx.open(existing ? 'Editar categoría' : 'Nueva categoría', `<div class="stack">
+  const frequency = existing?.frequency || 'monthly'
+  ctx.open(existing ? 'Editar categoría' : initialMode === 'fixed' ? 'Nuevo gasto fijo' : 'Nueva categoría', `<div class="stack">
     ${field('Nombre', 'name', existing?.name, 'maxlength="100" required data-first')}
-    <label>Modo<select name="mode">${selectOptions(modes, existing?.mode || 'auto')}</select></label>
+    <label>Modo<select name="mode">${selectOptions(modes, existing?.mode || initialMode)}</select></label>
     <div class="stack" data-fixed>
-      <div class="money-grid">${moneyField('Importe mensual', 'amount', existing?.amount || '')}
+      <div class="money-grid">${moneyField('Monto por vencimiento o ciclo', 'amount', existing?.amount || '')}
       <label>Moneda<select name="currency">${currencyOptions(existing?.amount?.currency || currency)}</select></label></div>
-      ${dueField(existing?.due)}
+      <label>Frecuencia del gasto fijo<select name="frequency">${selectOptions(Object.entries(expenseFrequencies), frequency)}</select></label>
+      <div data-monthly-due>${dueField(existing?.due)}</div>
+      <div data-expense-anchor>${dateField('Fecha de referencia', 'anchor', existing?.anchor || today())}</div>
     </div>
     <div class="stack" data-auto>
       ${field('Prioridad (1 a 100)', 'weight', existing?.weight ?? 3, 'type="number" min="1" max="100" step="1"')}
@@ -63,6 +66,11 @@ function categoryEditor(ctx, id) {
         form.querySelector('[data-fixed]').hidden = mode !== 'fixed'
         form.querySelector('[data-auto]').hidden = mode !== 'auto'
         form.elements.weight.disabled = mode !== 'auto'
+        const monthly = form.elements.frequency.value === 'monthly'
+        form.querySelector('[data-monthly-due]').hidden = !monthly
+        const needsAnchor = mode === 'fixed' && !monthly
+        form.querySelector('[data-expense-anchor]').hidden = !needsAnchor
+        form.elements.anchor.required = needsAnchor
         if (mode !== 'auto') return
         const weight = Number(form.elements.weight.value)
         const region = form.querySelector('[data-priority-preview]')
@@ -70,8 +78,7 @@ function categoryEditor(ctx, id) {
           region.textContent = 'Elige una prioridad entre 1 y 100.'
           return
         }
-        const categories = ctx.model.categories.map(({ id, name, icon, mode, amount, due, weight, savings }) =>
-          ({ id, name, icon, mode, amount, due, weight, savings }))
+        const categories = ctx.model.categories.map(({ planned, actual, percentage, review, ...category }) => category)
         upsert(categories, { ...existing, id: categoryId, name: form.elements.name.value || 'Esta categoría',
           icon: form.elements.icon.value, mode, weight })
         const model = budget({ ...state, drafts: { ...state.drafts, [start]: categories } }, ctx.period)
@@ -87,11 +94,20 @@ function categoryEditor(ctx, id) {
       const mode = fields.get('mode')
       const weight = mode === 'auto' ? Number(fields.get('weight')) : existing?.weight ?? 3
       if (!Number.isInteger(weight) || weight < 1 || weight > 100) throw new FieldError('Elige una prioridad entre 1 y 100.', 'weight')
+      const selectedFrequency = mode === 'fixed' ? fields.get('frequency') : frequency
+      if (!Object.keys(expenseFrequencies).includes(selectedFrequency)) throw new FieldError('Elige una frecuencia.', 'frequency')
       const item = {
+        ...existing,
         id: categoryId, name, mode, icon: fields.get('icon'), weight, savings: existing?.id === 'savings' || fields.has('savings'),
         amount: mode === 'fixed' ? inputMoney(fields, 'amount', currencyValue(fields), { zero: true, optional: true }) : existing?.amount ?? null,
-        due: mode === 'fixed' ? dueValue(fields) : existing?.due ?? null,
+        frequency: selectedFrequency,
+        anchor: mode === 'fixed' && selectedFrequency !== 'monthly' ? dateValue(fields, 'anchor') : existing?.anchor ?? null,
+        due: mode === 'fixed' ? (selectedFrequency === 'monthly' ? dueValue(fields) : null) : existing?.due ?? null,
       }
+      delete item.planned
+      delete item.actual
+      delete item.percentage
+      delete item.review
       return ctx.commit(draft => {
         upsert(draft.categories, item)
         if (draft.drafts[start] || draft.plans[start]) {
@@ -231,7 +247,7 @@ function extraEditor(ctx, id) {
   const state = ctx.state
   const withoutCurrent = { ...state, extras: state.extras.filter(item => item.id !== id) }
   const allocationFor = (minor, currency, rule, date) => {
-    const target = periodFor(state.settings.schedule, date)
+    const target = planningPeriod(state.settings, date)
     const before = budget(withoutCurrent, target, { currency })
     return extraAllocation(minor, rule, before.activeDebts.length > 0, before.commitmentShortfall)
   }
@@ -314,7 +330,7 @@ function planDetail(ctx) {
 }
 
 export const planActions = {
-  category, 'category-editor': categoryEditor,
+  category, 'category-editor': categoryEditor, 'new-fixed': ctx => categoryEditor(ctx, '', 'fixed'),
   'category-spend': (ctx, id) => {
     const items = ctx.model.commitments.filter(entry => entry.categoryId === id && entry.pendingInOriginal > 0)
     budgetActions.movement(ctx, '', {
@@ -376,33 +392,3 @@ export const planActions = {
   },
 }
 
-export function initInvestment(container, currency) {
-  if (!container) return
-  const form = document.createElement('form')
-  form.className = 'stack'
-  form.innerHTML = `<p class="hint">Escenarios hipotéticos con aporte al final de cada mes.</p>
-    <div class="field-grid">${moneyField('Monto inicial', 'initial', '0')}${moneyField('Aporte mensual', 'monthly', '0')}</div>
-    <label>Plazo<select name="years">${selectOptions([1, 3, 5, 10, 20].map(year => [year, year + (year === 1 ? ' año' : ' años')]), 5)}</select></label>
-    <div class="figures simulation" data-results aria-live="polite"></div>`
-  container.append(form)
-  form.addEventListener('submit', event => event.preventDefault())
-  const paint = () => {
-    const results = form.querySelector('[data-results]')
-    const initial = parseMinor(form.elements.initial.value || '0')
-    const monthly = parseMinor(form.elements.monthly.value || '0')
-    const years = Number(form.elements.years.value)
-    if (initial === null || monthly === null) {
-      results.textContent = 'Completa los montos con valores válidos.'
-      return
-    }
-    results.innerHTML = [2, 5, 8].map(rate => {
-      const result = investment(initial, monthly, years, rate)
-      return `<div class="result-block"><h3>${rate} % anual</h3>
-        ${figure('Aportes', result.contributions, currency)}${figure('Ganancia estimada', result.profit, currency)}
-        ${figure('Total estimado', result.total, currency)}</div>`
-    }).join('')
-  }
-  paint()
-  form.addEventListener('input', paint)
-  form.addEventListener('change', paint)
-}

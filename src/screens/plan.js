@@ -23,7 +23,9 @@ export function planScreen(model, state) {
       ${figure('Faltante', model.shortfall, currency, model.shortfall ? 'deficit' : '')}
     </div>
     ${section('Categorías', categories.length ? `<div class="item-list">${categoryRows}</div>` : empty('tag', 'Aún no hay categorías.'),
-      button('Categoría', 'category-editor', { symbol: 'plus', className: 'secondary' }))}
+      `<div class="actions">
+        ${button('Gasto fijo', 'new-fixed', { symbol: 'plus', className: 'secondary' })}
+        ${button('Categoría', 'category-editor', { className: 'subtle' })}</div>`)}
     <div class="actions plan-actions">${button(saved ? 'Actualizar plan guardado' : 'Guardar plan', 'save-plan', { className: 'primary' })}
       ${button('Reutilizar en el próximo cobro', 'reuse-plan', { className: 'secondary' })}</div>
     ${section('Organiza tu plan', `<div class="plan-tools">
@@ -34,6 +36,6 @@ export function planScreen(model, state) {
         ${figure('Deuda prevista', model.plannedDebt, currency)}
         ${figure('Ahorro previsto', model.plannedSaving, currency)}
       </div>`, 'plan')}
-      ${details('Simulador de inversión', '<div id="investment"></div>', 'chart')}
+      ${button('Inversión y consejos', 'investment', { className: 'tool-button', symbol: 'chart' })}
     </div>`)}`
 }

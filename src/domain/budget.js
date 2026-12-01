@@ -1,4 +1,4 @@
-import { contains, datesDue, daysBetween, longDate, monthOf, paydaysInMonth, today } from './calendar.js'
+import { contains, datesDue, daysBetween, expenseShare, longDate, monthOf, paydaysInMonth, periodFor, today } from './calendar.js'
 import { allocate, convert, money } from './money.js'
 
 export const extraRules = {
@@ -12,9 +12,9 @@ export const initialCategories = [
   { id: 'food', name: 'Alimentación', icon: 'food', mode: 'auto', weight: 4 },
   { id: 'transport', name: 'Transporte', icon: 'car', mode: 'auto', weight: 3 },
   { id: 'services', name: 'Servicios', icon: 'bolt', mode: 'fixed' },
-  { id: 'leisure', name: 'Ocio', icon: 'coffee', mode: 'auto', weight: 2 },
+  { id: 'leisure', name: 'Salidas', icon: 'coffee', mode: 'auto', weight: 2 },
   { id: 'debt', name: 'Deudas', icon: 'debt', mode: 'paused' },
-  { id: 'savings', name: 'Ahorro', icon: 'target', mode: 'paused', savings: true },
+  { id: 'savings', name: 'Ahorro', icon: 'target', mode: 'auto', weight: 3, savings: true },
 ]
 
 export function debtBalance(debt, transactions) {
@@ -25,16 +25,27 @@ export function debtBalance(debt, transactions) {
 
 function occurrences(entry, isDebt, period, schedule) {
   const amount = isDebt ? entry.payment : entry.amount
-  if (!amount?.minor) return []
+  if (!amount?.minor || (entry.startsOn && period.end < entry.startsOn)) return []
   const prefix = (isDebt ? 'debt:' : 'fixed:') + entry.id + ':'
   const categoryId = isDebt ? 'debt' : entry.id
   const meta = { categoryId, name: entry.name, icon: isDebt ? 'debt' : entry.icon, debtId: isDebt ? entry.id : null }
-  if (entry.due) return datesDue(period, entry.due).map(date => ({
+  if (entry.due) return datesDue(period, entry.due).filter(date => !entry.startsOn || date >= entry.startsOn).map(date => ({
     ...meta, id: prefix + monthOf(date) + ':due', date, amount, reason: 'Vence el ' + longDate(date),
   }))
-  const dates = paydaysInMonth(schedule, monthOf(period.start))
-  const index = dates.indexOf(period.start)
-  const part = allocate(amount.minor, dates.map(() => 1))[index] || 0
+  if (entry.frequency && entry.frequency !== 'monthly') {
+    const startsLater = entry.startsOn && entry.startsOn > period.start
+    const covered = startsLater ? { ...period, start: entry.startsOn } : period
+    const part = expenseShare(amount.minor, entry.frequency, entry.anchor, covered)
+    return [{ ...meta, id: prefix + period.start, date: null, amount: money(part, amount.currency),
+      reason: 'Reserva prorrateada para este cobro' }]
+  }
+  const nominal = periodFor(schedule, period.start)
+  const dates = paydaysInMonth(schedule, monthOf(nominal.start))
+  const index = dates.indexOf(nominal.start)
+  const share = allocate(amount.minor, dates.map(() => 1))[index] || 0
+  const length = daysBetween(nominal.start, nominal.next)
+  const part = Math.floor(share * daysBetween(nominal.start, period.next) / length) -
+    Math.floor(share * daysBetween(nominal.start, period.start) / length)
   return [{ ...meta, id: prefix + period.start, date: null, amount: money(part, amount.currency),
     reason: 'Reserva ' + (index + 1) + ' de ' + dates.length + ' de este mes' }]
 }
@@ -58,14 +69,19 @@ export function budget(state, period, options = {}) {
     return result
   }
   const start = period.start
-  const categories = state.drafts[start] || state.plans[start]?.categories || state.categories
-  const rows = [...categories]
+  const savedCategories = state.drafts[start] || state.plans[start]?.categories
+  const additions = savedCategories ? state.categories.filter(category =>
+    category.createdFrom && category.startsOn <= period.end && !savedCategories.some(item => item.id === category.id)) : []
+  const categories = savedCategories ? [...savedCategories, ...additions] : state.categories
+  const schedule = period.schedule || state.settings.schedule
+  const rows = categories.map(category => category.id === 'savings' && category.mode === 'paused' && category.weight == null ?
+    { ...category, mode: 'auto', weight: 3 } : category)
   const activeDebts = state.debts.filter(debt => !debt.paused && debtBalance(debt, state.transactions) !== 0)
   const commitments = [
-    ...categories.filter(category => category.mode === 'fixed' && !category.savings)
-      .flatMap(category => occurrences(category, false, period, state.settings.schedule)),
+    ...rows.filter(category => category.mode === 'fixed' && !category.savings)
+      .flatMap(category => occurrences(category, false, period, schedule)),
     ...state.debts.flatMap(debt => {
-      const items = occurrences(debt, true, period, state.settings.schedule)
+      const items = occurrences(debt, true, period, schedule)
       if (activeDebts.includes(debt)) return items
       if (debt.paused) return []
       return items.filter(item => state.transactions.some(tx => tx.commitmentId === item.id))
@@ -114,7 +130,7 @@ export function budget(state, period, options = {}) {
   const budgets = rows.map(category => {
     const fixed = commitments.filter(item => item.categoryId === category.id)
     const savingsReserve = category.savings && category.mode === 'fixed' ?
-      occurrences(category, false, period, state.settings.schedule).reduce((total, item) => total + value(item.amount), 0) : 0
+      occurrences(category, false, period, schedule).reduce((total, item) => total + value(item.amount), 0) : 0
     return {
       ...category,
       planned: fixed.reduce((total, item) => total + item.expected, savingsReserve),
