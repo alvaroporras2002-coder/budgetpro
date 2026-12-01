@@ -1,6 +1,7 @@
 import { budget } from '../domain/budget.js'
 import { longDate, planningPeriod, today, withScheduleChange } from '../domain/calendar.js'
 import { convert, money } from '../domain/money.js'
+import { priorities } from '../domain/welcome.js'
 import { referenceRate } from '../domain/rates.js'
 import { downloadBackup, freshState, readBackup } from '../domain/storage.js'
 import { amount, button, currencyOptions, esc, figure, icon, moneyField, row, scheduleFields } from '../ui/components.js'
@@ -9,6 +10,8 @@ import { currencyValue, FieldError, scheduleValue, selectOptions, updateSchedule
 function settings(ctx) {
   const theme = ctx.state.settings.theme
   ctx.open('Ajustes', `<div class="item-list">
+    ${row({ symbol: 'target', title: 'Configurar mi perfil', subtitle: ctx.state.settings.profile ?
+      priorities[ctx.state.settings.profile.priority].label : '', action: 'welcome', right: icon('right') })}
     ${row({ symbol: 'calendar', title: 'Frecuencia de cobro', action: 'schedule', right: icon('right') })}
     ${row({ symbol: 'exchange', title: 'Moneda y tipo de cambio', subtitle: ctx.state.settings.currency, action: 'currency', right: icon('right') })}
   </div>

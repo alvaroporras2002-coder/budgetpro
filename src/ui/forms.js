@@ -92,15 +92,15 @@ export function deleteButton(id, kind, label = 'Eliminar') {
   return button(label, kind, { id, className: 'destructive' })
 }
 
-export function dueField(date) {
-  return `<label>Vencimiento<select name="due"><option value="">Sin fecha · reservar por cobro</option>
+export function dueField(date, name = 'due') {
+  return `<label>Vencimiento<select name="${esc(name)}"><option value="">Sin fecha · reservar por cobro</option>
     <option value="last"${date === 'last' ? ' selected' : ''}>Último día del mes</option>
     ${Array.from({ length: 31 }, (_, index) => index + 1).map(day => `<option value="${day}"${date === day ? ' selected' : ''}>Día ${day}</option>`).join('')}
   </select></label>`
 }
 
-export const dueValue = fields => {
-  const value = fields.get('due')
+export const dueValue = (fields, name = 'due') => {
+  const value = fields.get(name)
   return value === 'last' ? value : value ? Number(value) : null
 }
 

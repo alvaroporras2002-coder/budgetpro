@@ -2,6 +2,7 @@ import { copyData, hasOwn } from './data.js'
 import { initialCategories, extraRules } from './budget.js'
 import { expenseFrequencies, schedules, today, validDate } from './calendar.js'
 import { currencies, MAX_CENTS } from './money.js'
+import { priorities } from './welcome.js'
 
 export const STORAGE_KEY = 'entre-pagos:v1'
 export const VERSION = 1
@@ -24,6 +25,8 @@ const text = (value, max = 100) => typeof value === 'string' && value.trim().len
 const isCurrency = value => currencies.includes(value)
 const validSchedule = schedule => isObject(schedule) && hasOwn(schedules, schedule.kind) &&
   validDate(schedule.anchor) && integer(schedule.day, 1, 31)
+const validProfile = value => isObject(value) && typeof value.name === 'string' && value.name.length <= 35 &&
+  hasOwn(priorities, value.priority)
 const validChanges = value => Array.isArray(value) && value.every((item, index) =>
   isObject(item) && validDate(item.date) && validSchedule(item.schedule) && (!index || value[index - 1].date < item.date))
 const due = value => value === 'last' || integer(value, 1, 31)
@@ -80,7 +83,7 @@ export function validateState(value) {
   const settings = value.settings
   const schedule = settings?.schedule
   const preferences = isObject(settings) && isCurrency(settings.currency) && validSchedule(schedule) &&
-    optional(settings.scheduleChanges, validChanges) &&
+    optional(settings.scheduleChanges, validChanges) && optional(settings.profile, validProfile) &&
     optional(settings.rate, rate) && (settings.rateDate === '' || validDate(settings.rateDate)) &&
     ['system', 'light', 'dark'].includes(settings.theme) && typeof settings.onboarded === 'boolean'
   const checks = { categories: category, debts: debt, goals: goal, incomes: income, extras: extra, transactions: transaction }

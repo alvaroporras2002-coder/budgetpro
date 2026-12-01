@@ -1,5 +1,6 @@
 import { copyData, hasOwn } from './domain/data.js'
 import { budget } from './domain/budget.js'
+import { shouldWelcome } from './domain/welcome.js'
 import { planningPeriod, today } from './domain/calendar.js'
 import { freshState, STORAGE_KEY, validateState, writeStorage } from './domain/storage.js'
 import { todayScreen } from './screens/today.js'
@@ -10,6 +11,7 @@ import { budgetActions } from './screens/budget-dialogs.js'
 import { planActions } from './screens/plan-dialogs.js'
 import { goalActions } from './screens/goal-dialogs.js'
 import { investmentGuide } from './screens/investment.js'
+import { startWelcome } from './screens/welcome.js'
 import { settingsActions } from './screens/settings.js'
 import { button, esc, icon, periods, rateAlert } from './ui/components.js'
 
@@ -21,7 +23,7 @@ const tabs = {
 }
 const routeHash = { today: '#hoy', plan: '#plan', goals: '#metas', activity: '#actividad' }
 const screens = { today: todayScreen, plan: planScreen, goals: (_, state) => goalsScreen(state), activity: activityScreen }
-const actions = { ...budgetActions, ...planActions, ...goalActions, ...settingsActions, investment: investmentGuide }
+const actions = { ...budgetActions, ...planActions, ...goalActions, ...settingsActions, investment: investmentGuide, welcome: ctx => startWelcome(ctx) }
 const app = document.querySelector('#app')
 const dialog = document.querySelector('#sheet')
 const notice = document.querySelector('#notice')
@@ -210,7 +212,7 @@ function open(title, body, options = {}) {
   if (!dialog.open) {
     opener = document.activeElement
     history.pushState({ entrePagos: true, route, sheet: true }, '', routeHash[route])
-  } else if (modal) {
+  } else if (modal && !options.replace) {
     modalTrail.push(modal)
   }
   modal = { title, body, options }
@@ -270,6 +272,17 @@ const ctx = {
     const next = copyData(state)
     update(next)
     return persist(next, text, options)
+  },
+  finishWelcome(next, date) {
+    if (!persist(next, 'Tu presupuesto está listo.')) return false
+    selectedDate = date
+    route = 'today'
+    hide()
+    history.replaceState({ entrePagos: true, route }, '', routeHash[route])
+    render()
+    app.querySelector('#page-title')?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+    return true
   },
   replace(next, text) {
     const saved = persist(next, text, { replace: true })
@@ -340,6 +353,7 @@ document.addEventListener('click', event => {
 })
 
 render()
+if (!loadError && shouldWelcome(state)) startWelcome(ctx, true)
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' })
