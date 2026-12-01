@@ -1,10 +1,12 @@
 const scope = self.registration.scope
 const cachePrefix = 'entre-pagos:' + scope + ':'
-const cacheName = cachePrefix + '2'
+const cacheName = cachePrefix + '3'
 const page = new URL('index.html', scope).href
 const shell = [
   'index.html',
   'app.webmanifest',
+  'assets/bienvenida-cobro.webp',
+  'assets/bienvenida-fijos.webp',
   'assets/icon-192.png',
   'assets/icon-512.png',
   'assets/icon-maskable.png',
@@ -24,6 +26,7 @@ const shell = [
   'src/domain/rates.js',
   'src/domain/simulate.js',
   'src/domain/storage.js',
+  'src/domain/welcome.js',
   'src/screens/activity.js',
   'src/screens/budget-dialogs.js',
   'src/screens/goal-dialogs.js',
@@ -33,6 +36,7 @@ const shell = [
   'src/screens/plan.js',
   'src/screens/settings.js',
   'src/screens/today.js',
+  'src/screens/welcome.js',
   'src/styles/app.css',
   'src/ui/components.js',
   'src/ui/forms.js',

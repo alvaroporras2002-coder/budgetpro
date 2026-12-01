@@ -13,6 +13,10 @@ Luego abre [Entre Pagos](https://alvaroporras2002-coder.github.io/budgetpro/) de
 
 Después de la primera carga completa, puedes registrar gastos y consultar el presupuesto sin conexión. La consulta del tipo de cambio necesita internet. Los datos se mantienen en el navegador o la instalación que los guardó. Usa el respaldo JSON para moverlos a otro dispositivo.
 
+## Configura tu perfil la primera vez
+
+La bienvenida pregunta por tu cobro, los gastos fijos, los gastos variables ya realizados y lo que quieres priorizar entre cobros. El último paso muestra el presupuesto antes de guardar. Puedes elegir **Ahora no** y abrir el recorrido más tarde desde **Ajustes → Configurar mi perfil**. Si ya tienes movimientos, el perfil conserva tus cobros y muestra los fijos registrados. La información se guarda en el dispositivo.
+
 ## Cómo organizar tu cobro
 
 1. En **Hoy → Registrar cobro**, escribe lo recibido y elige si ese monto corresponde a una semana, una quincena o un mes. Antes de confirmar verás el reparto.

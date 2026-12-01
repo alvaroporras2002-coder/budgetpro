@@ -45,6 +45,8 @@ def main():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.clock.set_fixed_time(datetime(2028, 2, 17, 18, tzinfo=timezone.utc))
         page.goto(URL)
+        sheet(page, "Organiza tu próximo cobro")
+        action(page, "Ahora no")
         action(page, "Registrar cobro", "#app")
         sheet(page, "Registrar cobro")
         field(page, "amount").fill("240000")
