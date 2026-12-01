@@ -64,13 +64,12 @@ function render() {
   app.innerHTML = `<div class="app-shell">
     <header class="branding">
       <a class="wordmark" href="#hoy" data-action="nav" data-id="today"><img src="./assets/icon.svg" alt="" width="38" height="38"><span>Entre Pagos</span></a>
-      ${button('', 'settings', { className: 'icon-button mobile-settings', title: 'Ajustes', symbol: 'settings' })}
+      ${button('', 'settings', { className: 'icon-button', title: 'Ajustes', symbol: 'settings' })}
     </header>
     <nav class="tabs" aria-label="Navegación principal">${links}</nav>
     <div class="workspace">
       <header class="page-head"><h1 id="page-title" tabindex="-1">${tabs[route].title}</h1>
-        <div class="page-controls">${route === 'goals' ? '' : periods(period, current)}
-        ${button('', 'settings', { className: 'icon-button desktop-settings', title: 'Ajustes', symbol: 'settings' })}</div>
+        ${route === 'goals' ? '' : `<div class="page-controls">${periods(period, current)}</div>`}
       </header>
       <main id="contenido" tabindex="-1" aria-labelledby="page-title" class="page-body">
         ${loadError ? `<div class="inline-alert" role="alert">${icon('info')}<p>No se pudieron leer los datos guardados. Usa Ajustes para importar un respaldo o borrar los datos.</p></div>` : ''}
@@ -344,3 +343,8 @@ document.addEventListener('click', event => {
 
 render()
 if (!state.settings.onboarded && !loadError) onboarding(ctx)
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' })
+    .catch(error => console.warn('No se pudo habilitar el acceso sin conexión.', error))
+}

@@ -1,16 +1,17 @@
 # Entre Pagos
 
-Presupuesto personal por período de cobro. App web estática en español para móvil y escritorio. Los datos empiezan vacíos y se guardan en el navegador.
+Presupuesto personal por período de cobro. App web instalable en español con una sola interfaz pensada para el celular. Los datos empiezan vacíos y se guardan en el navegador.
 
-## Ejecutar
+## Publicar desde GitHub
 
-Con Node.js 20 o posterior, desde la raíz del repositorio:
+GitHub Pages ya está configurado para publicar la raíz de `main`. Fusiona el [pull request #1](https://github.com/alvaroporras2002-coder/budgetpro/pull/1) y espera a que termine [pages build and deployment](https://github.com/alvaroporras2002-coder/budgetpro/actions).
 
-```sh
-npm start
-```
+Luego abre [Entre Pagos](https://alvaroporras2002-coder.github.io/budgetpro/) desde el celular. Puedes usarla directamente en el navegador o guardarla en la pantalla de inicio:
 
-Abre [http://127.0.0.1:4173](http://127.0.0.1:4173). El proyecto funciona sin instalar paquetes. Para alojarlo, publica `index.html`, `src/` y `assets/` juntos en un servidor estático HTTPS. También funciona en un subdirectorio.
+- **Android, Chrome** · Menú ⋮ → **Añadir a pantalla de inicio** o **Instalar aplicación**.
+- **iPhone, Safari** · **Compartir** → **Añadir a pantalla de inicio**. Si aparece, activa **Abrir como app web** antes de agregarla.
+
+Después de la primera carga completa, puedes registrar gastos y consultar el presupuesto sin conexión. La consulta del tipo de cambio necesita internet. Los datos se mantienen en el navegador o la instalación que los guardó. Usa el respaldo JSON para moverlos a otro dispositivo.
 
 ## Lo que incluye
 
@@ -28,11 +29,16 @@ Abre [http://127.0.0.1:4173](http://127.0.0.1:4173). El proyecto funciona sin in
 - El ingreso extra es un solo registro. Cuando tiene reparto separado, su porción de deuda queda reservada hasta registrar un abono desde ese mismo extra. Sus ahorros previstos se compensan con el ahorro registrado.
 - El tipo de cambio es editable y se aplica solo a las vistas agregadas. El botón de consulta usa [Frankfurter v2](https://frankfurter.dev/es/), gratuito y sin clave. Envía únicamente el par USD/CRC y conserva la fecha de la referencia. El tipo de cambio manual permite trabajar sin esta consulta.
 
-## Pruebas
+## Desarrollo y pruebas
+
+Con Node.js 20 o posterior, ejecuta:
 
 ```sh
 npm test
+npm start
 ```
+
+La app de desarrollo abre en [http://127.0.0.1:4173](http://127.0.0.1:4173) y funciona sin instalar paquetes. Al cambiar recursos de la app, actualiza el número del caché en `sw.js` y agrega a su lista los archivos nuevos requeridos para abrir sin conexión.
 
 Las pruebas unitarias cubren calendario, redondeo, reservas, extras, metas, moneda, respaldos y simulaciones. El recorrido de navegador opcional se ejecuta con el servidor abierto y Python con Playwright y Chromium:
 
